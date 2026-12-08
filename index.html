@@ -1133,28 +1133,20 @@
      *  STORE & MILESTONES RENDERING
      * ============================================================================
      */
-    function renderStore() {
+    // Track cached DOM references so the idle loop never destroys/recreates buttons mid-hover or mid-click
+    const storeButtonsCache = {
+      clickUpgrades: {},
+      generators: {}
+    };
+
+    function initStoreDOM() {
       const clickList = document.getElementById("clickUpgradesList");
       const genList = document.getElementById("generatorsList");
 
       clickList.innerHTML = "";
       CLICK_UPGRADES.forEach(upg => {
-        const count = state.clickUpgrades[upg.id] || 0;
-        const cost = getClickUpgradeCost(upg);
-        const canAfford = state.words >= cost;
-        const isTargeted = activeChallenge.type === "upgrade" && activeChallenge.kind === "clickUpgrade" && activeChallenge.itemId === upg.id;
-
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.disabled = !canAfford;
-        btn.className = `w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${
-          isTargeted
-            ? "bg-purple-900/60 border-purple-400 ring-2 ring-purple-400/50"
-            : canAfford
-              ? "bg-stone-900/90 hover:bg-amber-900/40 border-amber-500/35 cursor-pointer active:scale-[0.99]"
-              : "bg-stone-950/50 border-stone-800 opacity-55 cursor-not-allowed"
-        }`;
-
         btn.innerHTML = `
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-xl shrink-0">
@@ -1163,44 +1155,36 @@
             <div class="min-w-0">
               <div class="font-bold text-sm text-amber-100 truncate">${upg.name}</div>
               <div class="text-xs text-amber-200/70 truncate">${upg.desc}</div>
-              <div class="text-xs font-bold mt-0.5 ${canAfford ? "text-emerald-300" : "text-amber-400/70"}">
-                Cost: ${formatNumber(cost)} Words
-              </div>
+              <div data-role="cost" class="text-xs font-bold mt-0.5 text-amber-400/70"></div>
             </div>
           </div>
           <div class="text-right shrink-0">
-            <span class="font-display font-extrabold text-lg text-amber-300/90">Lv.${count}</span>
-            ${canAfford ? `<div class="text-[10px] uppercase tracking-wider font-bold text-emerald-300">Quiz to Buy</div>` : ""}
+            <span data-role="count" class="font-display font-extrabold text-lg text-amber-300/90">Lv.0</span>
+            <div data-role="badge" class="text-[10px] uppercase tracking-wider font-bold text-emerald-300 hidden">Quiz to Buy</div>
           </div>
         `;
 
         btn.addEventListener("click", () => {
-          if (state.words < cost) return;
+          const currentCost = getClickUpgradeCost(upg);
+          if (state.words < currentCost) return;
           setChallenge({ type: "upgrade", kind: "clickUpgrade", itemId: upg.id });
           document.getElementById("questionArenaCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
         });
 
         clickList.appendChild(btn);
+        storeButtonsCache.clickUpgrades[upg.id] = {
+          btn,
+          costEl: btn.querySelector('[data-role="cost"]'),
+          countEl: btn.querySelector('[data-role="count"]'),
+          badgeEl: btn.querySelector('[data-role="badge"]'),
+          lastStateKey: ""
+        };
       });
 
       genList.innerHTML = "";
       GENERATORS.forEach(gen => {
-        const count = state.generators[gen.id] || 0;
-        const cost = getGeneratorCost(gen);
-        const canAfford = state.words >= cost;
-        const isTargeted = activeChallenge.type === "upgrade" && activeChallenge.kind === "generator" && activeChallenge.itemId === gen.id;
-
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.disabled = !canAfford;
-        btn.className = `w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${
-          isTargeted
-            ? "bg-purple-900/60 border-purple-400 ring-2 ring-purple-400/50"
-            : canAfford
-              ? "bg-stone-900/90 hover:bg-amber-900/40 border-amber-500/35 cursor-pointer active:scale-[0.99]"
-              : "bg-stone-950/50 border-stone-800 opacity-55 cursor-not-allowed"
-        }`;
-
         btn.innerHTML = `
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-xl shrink-0">
@@ -1209,24 +1193,86 @@
             <div class="min-w-0">
               <div class="font-bold text-sm text-amber-100 truncate">${gen.name}</div>
               <div class="text-xs text-amber-200/70 truncate">+${gen.wps} Words/sec • ${gen.desc}</div>
-              <div class="text-xs font-bold mt-0.5 ${canAfford ? "text-emerald-300" : "text-amber-400/70"}">
-                Cost: ${formatNumber(cost)} Words
-              </div>
+              <div data-role="cost" class="text-xs font-bold mt-0.5 text-amber-400/70"></div>
             </div>
           </div>
           <div class="text-right shrink-0">
-            <span class="font-display font-extrabold text-xl text-amber-300/90">${count}</span>
-            ${canAfford ? `<div class="text-[10px] uppercase tracking-wider font-bold text-emerald-300">Quiz to Buy</div>` : ""}
+            <span data-role="count" class="font-display font-extrabold text-xl text-amber-300/90">0</span>
+            <div data-role="badge" class="text-[10px] uppercase tracking-wider font-bold text-emerald-300 hidden">Quiz to Buy</div>
           </div>
         `;
 
         btn.addEventListener("click", () => {
-          if (state.words < cost) return;
+          const currentCost = getGeneratorCost(gen);
+          if (state.words < currentCost) return;
           setChallenge({ type: "upgrade", kind: "generator", itemId: gen.id });
           document.getElementById("questionArenaCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
         });
 
         genList.appendChild(btn);
+        storeButtonsCache.generators[gen.id] = {
+          btn,
+          costEl: btn.querySelector('[data-role="cost"]'),
+          countEl: btn.querySelector('[data-role="count"]'),
+          badgeEl: btn.querySelector('[data-role="badge"]'),
+          lastStateKey: ""
+        };
+      });
+    }
+
+    function renderStore() {
+      CLICK_UPGRADES.forEach(upg => {
+        const cached = storeButtonsCache.clickUpgrades[upg.id];
+        if (!cached) return;
+
+        const count = state.clickUpgrades[upg.id] || 0;
+        const cost = getClickUpgradeCost(upg);
+        const canAfford = state.words >= cost;
+        const isTargeted = activeChallenge.type === "upgrade" && activeChallenge.kind === "clickUpgrade" && activeChallenge.itemId === upg.id;
+
+        const stateKey = `${count}|${cost}|${canAfford}|${isTargeted}`;
+        if (cached.lastStateKey === stateKey) return;
+        cached.lastStateKey = stateKey;
+
+        cached.btn.disabled = !canAfford;
+        cached.btn.className = `w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${
+          isTargeted
+            ? "bg-purple-900/60 border-purple-400 ring-2 ring-purple-400/50"
+            : canAfford
+              ? "bg-stone-900/90 hover:bg-amber-900/40 border-amber-500/35 cursor-pointer active:scale-[0.99]"
+              : "bg-stone-950/50 border-stone-800 opacity-55 cursor-not-allowed"
+        }`;
+        cached.costEl.className = `text-xs font-bold mt-0.5 ${canAfford ? "text-emerald-300" : "text-amber-400/70"}`;
+        cached.costEl.textContent = `Cost: ${formatNumber(cost)} Words`;
+        cached.countEl.textContent = `Lv.${count}`;
+        cached.badgeEl.classList.toggle("hidden", !canAfford);
+      });
+
+      GENERATORS.forEach(gen => {
+        const cached = storeButtonsCache.generators[gen.id];
+        if (!cached) return;
+
+        const count = state.generators[gen.id] || 0;
+        const cost = getGeneratorCost(gen);
+        const canAfford = state.words >= cost;
+        const isTargeted = activeChallenge.type === "upgrade" && activeChallenge.kind === "generator" && activeChallenge.itemId === gen.id;
+
+        const stateKey = `${count}|${cost}|${canAfford}|${isTargeted}`;
+        if (cached.lastStateKey === stateKey) return;
+        cached.lastStateKey = stateKey;
+
+        cached.btn.disabled = !canAfford;
+        cached.btn.className = `w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${
+          isTargeted
+            ? "bg-purple-900/60 border-purple-400 ring-2 ring-purple-400/50"
+            : canAfford
+              ? "bg-stone-900/90 hover:bg-amber-900/40 border-amber-500/35 cursor-pointer active:scale-[0.99]"
+              : "bg-stone-950/50 border-stone-800 opacity-55 cursor-not-allowed"
+        }`;
+        cached.costEl.className = `text-xs font-bold mt-0.5 ${canAfford ? "text-emerald-300" : "text-amber-400/70"}`;
+        cached.costEl.textContent = `Cost: ${formatNumber(cost)} Words`;
+        cached.countEl.textContent = `${count}`;
+        cached.badgeEl.classList.toggle("hidden", !canAfford);
       });
     }
 
@@ -1423,6 +1469,9 @@
      */
     window.onload = function () {
       loadGame();
+
+      // Build store DOM elements once so hover and click states remain stable during idle ticks
+      initStoreDOM();
 
       // Restore sound button UI
       document.getElementById("soundIcon").textContent = state.soundEnabled ? "🔊" : "🔇";
