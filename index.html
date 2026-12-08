@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Literary Clicker — The English Curriculum Idle Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-sans: 'Inter', system-ui, sans-serif;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at 20% 20%, #2a1b12 0%, #160e09 65%, #0d0805 100%);
+      color: #fdf6e9;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+    }
+
+    /* Cookie Clicker inspired rotating sunburst rays behind the main clicker */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinReverseSlow {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    .sunburst-cw {
+      animation: spinSlow 28s linear infinite;
+    }
+
+    .sunburst-ccw {
+      animation: spinReverseSlow 42s linear infinite;
+    }
+
+    /* Bouncy tactile clicker */
+    .tome-btn {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+    }
+    .tome-btn:hover {
+      transform: scale(1.05);
+      filter: drop-shadow(0 0 28px rgba(251, 191, 36, 0.65));
+    }
+    .tome-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Celebratory screen/card shake & pop */
+    @keyframes celebratePop {
+      0% { transform: scale(0.95); }
+      45% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    .animate-pop {
+      animation: celebratePop 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes floatUpFade {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(0.85);
+      }
+      20% {
+        transform: translate(-50%, -18px) scale(1.12);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -95px) scale(1);
+      }
+    }
+    .floating-reward {
+      position: fixed;
+      pointer-events: none;
+      z-index: 100;
+      font-family: var(--font-display);
+      font-weight: 800;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+      animation: floatUpFade 1.25s ease-out forwards;
+    }
+
+    /* Subtle parchment texture pattern */
+    .parchment-panel {
+      background: linear-gradient(145deg, rgba(46, 31, 21, 0.92), rgba(29, 19, 13, 0.96));
+      border: 1px solid rgba(245, 158, 11, 0.24);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 237, 213, 0.08);
+    }
+
+    /* Custom sleek scrollbar for store */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(20, 12, 8, 0.6);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(217, 119, 6, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(245, 158, 11, 0.75);
+    }
+
+    /* Celebration banner slide */
+    @keyframes bannerToast {
+      0% { transform: translateY(-20px) scale(0.9); opacity: 0; }
+      15% { transform: translateY(0) scale(1.03); opacity: 1; }
+      85% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-14px) scale(0.95); opacity: 0; }
+    }
+    .banner-toast {
+      animation: bannerToast 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Full-screen Canvas for Celebratory Confetti, Gold Sparks & Literary Particles -->
+  <canvas id="celebrationCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- Floating Celebratory Banner Container -->
+  <div id="bannerContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-2 pointer-events-none w-full max-w-md px-4"></div>
+
+  <!-- Top Navigation / Header Bar -->
+  <header class="w-full border-b border-amber-500/20 bg-stone-950/75 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-stone-950 font-display font-extrabold text-xl">
+          ✒️
+        </div>
+        <div>
+          <h1 class="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-amber-300 leading-none">
+            Literary Clicker
+          </h1>
+          <p class="text-xs text-amber-200/70 mt-0.5">High School English Edition • Answer to Write &amp; Upgrade</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Sound Toggle -->
+        <button id="soundToggleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-950/70 hover:bg-amber-900/70 border border-amber-500/30 text-amber-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 cursor-pointer" title="Toggle Celebratory Sound Effects">
+          <span id="soundIcon">🔊</span>
+          <span class="hidden sm:inline">Sound On</span>
+        </button>
+
+        <!-- Question Bank Info Modal Trigger -->
+        <button id="editGuideBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-950/70 hover:bg-amber-900/70 border border-amber-500/30 text-amber-200 text-xs sm:text-sm font-medium transition cursor-pointer">
+          📝 Edit Questions
+        </button>
+
+        <!-- Reset Save -->
+        <button id="resetBtn" type="button" class="px-3 py-1.5 rounded-xl bg-red-950/60 hover:bg-red-900/70 border border-red-500/30 text-red-200 text-xs sm:text-sm font-medium transition cursor-pointer">
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Three-Column Cookie-Clicker Style Layout -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT COLUMN: The Golden Tome Clicker & Core Stats (4 cols on desktop) -->
+    <section class="lg:col-span-4 parchment-panel rounded-3xl p-5 flex flex-col items-center text-center relative overflow-hidden">
+      <!-- Score & Rate Readout -->
+      <div class="w-full bg-stone-950/70 rounded-2xl p-4 border border-amber-500/20 mb-5">
+        <div class="text-xs uppercase tracking-widest text-amber-400/80 font-semibold">Manuscript Treasury</div>
+        <div id="wordsDisplay" class="font-display text-4xl sm:text-5xl font-extrabold text-amber-300 mt-1 tracking-tight">
+          0 Words
+        </div>
+        <div class="mt-2 flex items-center justify-center gap-4 text-xs sm:text-sm text-amber-100/80">
+          <span class="bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
+            ⚡ <strong id="wpsDisplay" class="text-amber-300">0.0</strong> / sec
+          </span>
+          <span class="bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+            ✍️ <strong id="wpcDisplay" class="text-emerald-300">1</strong> / click
+          </span>
+        </div>
+      </div>
+
+      <!-- Streak Multiplier Badge -->
+      <div class="w-full flex items-center justify-between bg-gradient-to-r from-amber-500/15 via-orange-500/20 to-amber-500/15 border border-amber-400/30 rounded-2xl px-4 py-2.5 mb-6">
+        <div class="text-left">
+          <div class="text-xs font-bold uppercase tracking-wider text-amber-300">Scholar Streak</div>
+          <div class="text-xs text-amber-100/75"><span id="streakCount">0</span> correct in a row</div>
+        </div>
+        <div class="text-right">
+          <span id="streakMultiplierBadge" class="inline-block font-display text-xl font-extrabold text-amber-300 bg-stone-950/80 px-3 py-1 rounded-xl border border-amber-400/40">
+            1.0x
+          </span>
+        </div>
+      </div>
+
+      <!-- Giant Cookie-Clicker Style Golden Tome Button with Rotating Sunburst -->
+      <div class="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center my-2">
+        <!-- Rotating Sunburst SVG Rays -->
+        <svg class="absolute inset-0 w-full h-full sunburst-cw opacity-35 pointer-events-none" viewBox="0 0 200 200">
+          <g fill="#fbbf24">
+            <polygon points="100,100 92,0 108,0" />
+            <polygon points="100,100 143,10 157,18" />
+            <polygon points="100,100 182,43 190,57" />
+            <polygon points="100,100 200,92 200,108" />
+            <polygon points="100,100 190,143 182,157" />
+            <polygon points="100,100 157,182 143,190" />
+            <polygon points="100,100 108,200 92,200" />
+            <polygon points="100,100 57,190 43,182" />
+            <polygon points="100,100 18,157 10,143" />
+            <polygon points="100,100 0,108 0,92" />
+            <polygon points="100,100 10,57 18,43" />
+            <polygon points="100,100 43,18 57,10" />
+          </g>
+        </svg>
+
+        <!-- Secondary Counter-Rotating Glow Ring -->
+        <div class="absolute inset-6 rounded-full border-2 border-dashed border-amber-400/30 sunburst-ccw pointer-events-none"></div>
+
+        <!-- Clickable Golden Tome & Quill SVG -->
+        <button id="bigClickerBtn" type="button" aria-label="Click the Golden Tome to answer a question and earn words" class="tome-btn relative z-10 w-44 h-44 sm:w-48 sm:h-48 rounded-full bg-gradient-to-b from-amber-300 via-amber-500 to-orange-700 p-2 shadow-2xl shadow-amber-500/40 cursor-pointer focus:outline-none focus:ring-4 focus:ring-amber-300/60">
+          <div class="w-full h-full rounded-full bg-gradient-to-br from-stone-900 via-amber-950 to-stone-950 flex flex-col items-center justify-center border-2 border-amber-300/60 p-3">
+            <!-- Custom Illustrated Book & Quill SVG -->
+            <svg class="w-24 h-24 drop-shadow-lg" viewBox="0 0 120 120" fill="none">
+              <!-- Open Book Pages -->
+              <path d="M18 36C32 30 48 32 60 40C72 32 88 30 102 36V88C88 82 72 84 60 92C48 84 32 82 18 88V36Z" fill="#FEF3C7" stroke="#F59E0B" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M60 40V92" stroke="#D97706" stroke-width="2.5"/>
+              <!-- Text Lines on Left Page -->
+              <line x1="26" y1="48" x2="50" y2="51" stroke="#92400E" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="26" y1="58" x2="50" y2="61" stroke="#92400E" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="26" y1="68" x2="46" y2="70" stroke="#92400E" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- Text Lines on Right Page -->
+              <line x1="70" y1="51" x2="94" y2="48" stroke="#92400E" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="70" y1="61" x2="94" y2="58" stroke="#92400E" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- Golden Feather Quill -->
+              <path d="M98 14C78 22 64 42 58 66L54 76L64 72C86 64 102 44 106 20C106 16 102 12 98 14Z" fill="url(#quillGrad)" stroke="#FFFBEB" stroke-width="2"/>
+              <path d="M54 76L96 22" stroke="#78350F" stroke-width="2" stroke-linecap="round"/>
+              <defs>
+                <linearGradient id="quillGrad" x1="54" y1="76" x2="106" y2="14" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#F59E0B"/>
+                  <stop offset="0.5" stop-color="#FDE047"/>
+                  <stop offset="1" stop-color="#FB923C"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span class="font-display font-bold text-xs tracking-wider uppercase text-amber-200 mt-1">
+              Click to Write!
+            </span>
+          </div>
+        </button>
+      </div>
+
+      <p class="text-xs text-amber-200/75 mt-4 max-w-xs leading-relaxed">
+        Every click &amp; every upgrade requires answering a <span class="text-amber-300 font-semibold">High School English</span> skill-testing question!
+      </p>
+
+      <!-- Lifetime Stats Footer -->
+      <div class="w-full grid grid-cols-2 gap-2 mt-5 pt-4 border-t border-amber-500/15 text-xs">
+        <div class="bg-stone-950/50 rounded-xl p-2.5">
+          <div class="text-amber-200/60">Questions Solved</div>
+          <div id="totalCorrectDisplay" class="font-bold text-base text-amber-300 mt-0.5">0</div>
+        </div>
+        <div class="bg-stone-950/50 rounded-xl p-2.5">
+          <div class="text-amber-200/60">All-Time Words</div>
+          <div id="totalWordsDisplay" class="font-bold text-base text-amber-300 mt-0.5">0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER COLUMN: Active Skill-Testing Question Arena & Milestones (4 cols on desktop) -->
+    <section class="lg:col-span-4 flex flex-col gap-5">
+      <!-- Interactive Question Card -->
+      <div id="questionArenaCard" class="parchment-panel rounded-3xl p-5 sm:p-6 relative transition-all">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span id="questionPurposeBadge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/30">
+            ✍️ Click Challenge
+          </span>
+          <span id="questionCategoryBadge" class="text-xs font-medium text-amber-200/70 bg-stone-950/60 px-2.5 py-1 rounded-lg">
+            Literary Devices
+          </span>
+        </div>
+
+        <!-- Prompt Header -->
+        <div id="questionTargetBanner" class="mb-3 text-xs text-emerald-300 font-semibold bg-emerald-950/50 border border-emerald-500/30 rounded-xl px-3 py-2">
+          Answer correctly to earn <span id="pendingRewardText" class="underline font-bold">+1 Word</span>!
+        </div>
+
+        <!-- The Question Text -->
+        <h2 id="questionText" class="font-display text-lg sm:text-xl font-bold text-amber-50 leading-snug mb-4">
+          Click the Golden Tome on the left (or answer below) to start writing!
+        </h2>
+
+        <!-- Multiple Choice Options -->
+        <div id="optionsContainer" class="flex flex-col gap-2.5">
+          <!-- Populated dynamically by JS -->
+        </div>
+
+        <!-- Feedback Message Box (replaces alert()) -->
+        <div id="feedbackBox" class="hidden mt-4 rounded-2xl p-3.5 text-sm font-medium border"></div>
+      </div>
+
+      <!-- Recent Celebrations / Literary Milestones Feed -->
+      <div class="parchment-panel rounded-3xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-display font-bold text-base text-amber-300 flex items-center gap-2">
+            <span>🏆</span> Literary Milestones
+          </h3>
+          <span id="milestoneProgress" class="text-xs text-amber-200/70">0 / 6 Unlocked</span>
+        </div>
+        <div id="milestonesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-1">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Upgrades & Auto-Generators Store (4 cols on desktop) -->
+    <section class="lg:col-span-4 parchment-panel rounded-3xl p-5 flex flex-col gap-5">
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="font-display text-xl font-extrabold text-amber-300">Scriptorium Store</h2>
+          <span class="text-xs bg-amber-500/15 text-amber-200 px-2.5 py-1 rounded-full border border-amber-500/25">
+            Quiz to Unlock
+          </span>
+        </div>
+        <p class="text-xs text-amber-200/70">
+          Select an upgrade or writer below, then pass its English skill check to buy!
+        </p>
+      </div>
+
+      <!-- Click Power Upgrades -->
+      <div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400/90 mb-2.5 flex items-center gap-1.5">
+          <span>✒️</span> Quill &amp; Craft Upgrades (Boosts Clicks)
+        </h3>
+        <div id="clickUpgradesList" class="flex flex-col gap-2.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Passive Idle Generators -->
+      <div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400/90 mb-2.5 flex items-center gap-1.5">
+          <span>🏛️</span> Literary Generators (Words / Sec)
+        </h3>
+        <div id="generatorsList" class="flex flex-col gap-2.5 max-h-[26rem] overflow-y-auto pr-1">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Custom Modal for Teacher Question-Editing Instructions & Confirmation -->
+  <div id="customModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="parchment-panel max-w-lg w-full rounded-3xl p-6 relative animate-pop">
+      <h3 id="modalTitle" class="font-display text-2xl font-extrabold text-amber-300 mb-2">Title</h3>
+      <div id="modalBody" class="text-sm text-amber-100/90 space-y-3 leading-relaxed"></div>
+      <div id="modalActions" class="mt-6 flex justify-end gap-3"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     *  TEACHER / DEVELOPER CUSTOMIZATION ZONE: HIGH SCHOOL ENGLISH QUESTION BANK
+     * ============================================================================
+     *  How to edit or add your own questions:
+     *  1. Each object inside `QUESTION_BANK` represents one multiple-choice question.
+     *  2. `category`: Topic tag shown in the top-right badge (e.g., "Shakespeare").
+     *  3. `question`: The question string displayed to the student.
+     *  4. `options`: An array of 4 answer choices.
+     *  5. `correctIndex`: The 0-based index of the right answer:
+     *       0 = 1st option, 1 = 2nd option, 2 = 3rd option, 3 = 4th option.
+     * ============================================================================
+     */
+    const QUESTION_BANK = [
+      // --- LITERARY DEVICES ---
+      {
+        category: "Literary Devices",
+        question: "Which literary device gives human traits or emotions to non-human objects or abstract ideas?",
+        options: ["Hyperbole", "Personification", "Alliteration", "Onomatopoeia"],
+        correctIndex: 1
+      },
+      {
+        category: "Literary Devices",
+        question: "In Romeo and Juliet, when the audience knows Juliet is alive while Romeo believes she is dead, what is this called?",
+        options: ["Verbal Irony", "Situational Irony", "Dramatic Irony", "Metonymy"],
+        correctIndex: 2
+      },
+      {
+        category: "Literary Devices",
+        question: "What is a direct comparison between two unrelated things WITHOUT using 'like' or 'as'?",
+        options: ["Simile", "Metaphor", "Synecdoche", "Oxymoron"],
+        correctIndex: 1
+      },
+      {
+        category: "Literary Devices",
+        question: "Which phrase is an example of an oxymoron?",
+        options: ["Cold as ice", "Deafening silence", "Busy as a bee", "Booming thunder"],
+        correctIndex: 1
+      },
+      {
+        category: "Literary Devices",
+        question: "When an author drops subtle hints about events that will happen later in the story, it is called:",
+        options: ["Flashback", "Juxtaposition", "Foreshadowing", "Euphemism"],
+        correctIndex: 2
+      },
+      {
+        category: "Literary Devices",
+        question: "Referring to a crown to represent a monarch, or 'the White House' to mean the U.S. government, is an example of:",
+        options: ["Metonymy", "Allegory", "Hyperbole", "Allusion"],
+        correctIndex: 0
+      },
+
+      // --- SHAKESPEARE & DRAMA ---
+      {
+        category: "Shakespeare",
+        question: "In Shakespeare's 'Macbeth', what hallucinatory object does Macbeth see floating before him prior to murdering King Duncan?",
+        options: ["A golden crown", "A bloody dagger", "A raven", "A skull"],
+        correctIndex: 1
+      },
+      {
+        category: "Shakespeare",
+        question: "What is the standard poetic meter used in most of Shakespeare's plays?",
+        options: ["Trochaic tetrameter", "Dactylic hexameter", "Iambic pentameter", "Free verse"],
+        correctIndex: 2
+      },
+      {
+        category: "Shakespeare",
+        question: "In 'Hamlet', what does Prince Hamlet mean when he says, 'To be, or not to be'?",
+        options: ["Whether to fight or flee", "Whether to live or end his life", "Whether to marry Ophelia", "Whether to become king"],
+        correctIndex: 1
+      },
+      {
+        category: "Shakespeare",
+        question: "A long speech delivered by a character who is alone on stage, revealing inner thoughts to the audience, is a:",
+        options: ["Dialogue", "Soliloquy", "Aside", "Epilogue"],
+        correctIndex: 1
+      },
+
+      // --- CLASSIC LITERATURE ---
+      {
+        category: "Classic Literature",
+        question: "In F. Scott Fitzgerald's 'The Great Gatsby', what does the green light at the end of Daisy's dock primarily symbolize?",
+        options: ["Environmental decay", "Gatsby's hopes and the American Dream", "Nick's jealousy", "Old money aristocracy"],
+        correctIndex: 1
+      },
+      {
+        category: "Classic Literature",
+        question: "Who is the principled lawyer who defends Tom Robinson in Harper Lee's 'To Kill a Mockingbird'?",
+        options: ["Arthur Radley", "Atticus Finch", "Bob Ewell", "Jem Finch"],
+        correctIndex: 1
+      },
+      {
+        category: "Classic Literature",
+        question: "In George Orwell's '1984', what is the name of the totalitarian ruler watching every citizen?",
+        options: ["Big Brother", "The Sovereign", "Comrade Napoleon", "The Director"],
+        correctIndex: 0
+      },
+      {
+        category: "Classic Literature",
+        question: "In Mary Shelley's 'Frankenstein', who is Victor Frankenstein?",
+        options: ["The monster created in the lab", "The young scientist who creates the creature", "The ship captain in the Arctic", "Victor's childhood best friend"],
+        correctIndex: 1
+      },
+      {
+        category: "Classic Literature",
+        question: "In 'Lord of the Flies', which object symbolizes civilization, order, and democratic authority?",
+        options: ["Piggy's broken glasses", "The painted masks", "The conch shell", "The beast's head"],
+        correctIndex: 2
+      },
+
+      // --- GRAMMAR, RHETORIC & COMPOSITION ---
+      {
+        category: "Rhetoric & Persuasion",
+        question: "In Aristotelian rhetoric, which appeal relies on the speaker's credibility, character, and trustworthiness?",
+        options: ["Pathos", "Logos", "Ethos", "Kairos"],
+        correctIndex: 2
+      },
+      {
+        category: "Rhetoric & Persuasion",
+        question: "Which rhetorical appeal persuades an audience using logic, statistics, and factual evidence?",
+        options: ["Logos", "Pathos", "Ethos", "Satire"],
+        correctIndex: 0
+      },
+      {
+        category: "Grammar & Syntax",
+        question: "Which punctuation mark is best used to join two closely related independent clauses without a coordinating conjunction?",
+        options: ["Comma", "Semicolon (;)", "Hyphen (-)", "Apostrophe (')"],
+        correctIndex: 1
+      },
+      {
+        category: "Grammar & Syntax",
+        question: "Identify the error in this sentence: 'Running down the hallway, the backpack fell off Maya's shoulder.'",
+        options: ["Comma splice", "Dangling modifier", "Passive voice", "Subject-verb disagreement"],
+        correctIndex: 1
+      },
+      {
+        category: "Grammar & Syntax",
+        question: "Which sentence is written in the ACTIVE voice?",
+        options: [
+          "The sonnet was composed by the poet.",
+          "The novel was read by the entire class.",
+          "The student analyzed the poem's imagery.",
+          "Mistakes were made during the debate."
+        ],
+        correctIndex: 2
+      },
+      {
+        category: "Poetry & Form",
+        question: "How many lines are in a traditional Shakespearean sonnet?",
+        options: ["10 lines", "12 lines", "14 lines", "16 lines"],
+        correctIndex: 2
+      },
+      {
+        category: "Narrative Structure",
+        question: "What is the term for the moment of highest tension or turning point in a story's plot?",
+        options: ["Exposition", "Rising Action", "Climax", "Denouement"],
+        correctIndex: 2
+      }
+    ];
+
+    /**
+     * ============================================================================
+     *  UPGRADES & GENERATORS CONFIGURATION
+     * ============================================================================
+     */
+    const CLICK_UPGRADES = [
+      {
+        id: "thesaurus",
+        name: "Pocket Thesaurus",
+        icon: "📘",
+        desc: "+1 base Word per click",
+        baseCost: 15,
+        costScale: 1.65,
+        clickBonus: 1
+      },
+      {
+        id: "fountain_pen",
+        name: "Gold-Nib Fountain Pen",
+        icon: "🖋️",
+        desc: "+4 base Words per click",
+        baseCost: 85,
+        costScale: 1.75,
+        clickBonus: 4
+      },
+      {
+        id: "stylebook",
+        name: "MLA & AP Stylebook",
+        icon: "📕",
+        desc: "+15 base Words per click",
+        baseCost: 420,
+        costScale: 1.85,
+        clickBonus: 15
+      },
+      {
+        id: "poetic_license",
+        name: "Poetic License",
+        icon: "📜",
+        desc: "+55 base Words per click",
+        baseCost: 1800,
+        costScale: 2.0,
+        clickBonus: 55
+      }
+    ];
+
+    const GENERATORS = [
+      {
+        id: "student",
+        name: "Diligent Student",
+        icon: "🎒",
+        desc: "Jots down essay drafts in class.",
+        baseCost: 20,
+        wps: 0.5
+      },
+      {
+        id: "red_pen",
+        name: "Red Grading Pen",
+        icon: "🖍️",
+        desc: "Marks up margins automatically.",
+        baseCost: 110,
+        wps: 3
+      },
+      {
+        id: "typewriter",
+        name: "Vintage Typewriter",
+        icon: "⌨️",
+        desc: "Clacks out chapters at steady speed.",
+        baseCost: 550,
+        wps: 14
+      },
+      {
+        id: "printing_press",
+        name: "Gutenberg Press",
+        icon: "⚙️",
+        desc: "Mass-produces classic paperbacks.",
+        baseCost: 2600,
+        wps: 60
+      },
+      {
+        id: "library",
+        name: "University Library",
+        icon: "🏛️",
+        desc: "A towering archive of literary genius.",
+        baseCost: 12000,
+        wps: 260
+      },
+      {
+        id: "bards_muse",
+        name: "The Bard's Muse",
+        icon: "🎭",
+        desc: "Whispers immortal sonnets from the cosmos.",
+        baseCost: 55000,
+        wps: 1150
+      }
+    ];
+
+    const MILESTONES = [
+      { id: "first_word", title: "First Draft", desc: "Answer your first question correctly", check: (s) => s.totalCorrect >= 1 },
+      { id: "streak_5", title: "Honor Roll", desc: "Reach a 5-question answer streak", check: (s) => s.bestStreak >= 5 },
+      { id: "words_100", title: "Flash Fiction", desc: "Accumulate 100 all-time Words", check: (s) => s.totalWords >= 100 },
+      { id: "first_gen", title: "Study Group", desc: "Hire your first auto-generator", check: (s) => Object.values(s.generators).reduce((a, b) => a + b, 0) >= 1 },
+      { id: "streak_12", title: "Valedictorian", desc: "Reach a 12-question answer streak", check: (s) => s.bestStreak >= 12 },
+      { id: "words_10k", title: "Bestselling Novelist", desc: "Accumulate 10,000 all-time Words", check: (s) => s.totalWords >= 10000 }
+    ];
+
+    /**
+     * ============================================================================
+     *  GAME STATE & PERSISTENCE
+     * ============================================================================
+     */
+    const SAVE_KEY = "literary_clicker_save_v1";
+
+    let state = {
+      words: 0,
+      totalWords: 0,
+      totalCorrect: 0,
+      streak: 0,
+      bestStreak: 0,
+      soundEnabled: true,
+      clickUpgrades: {}, // { id: count }
+      generators: {},    // { id: count }
+      unlockedMilestones: []
+    };
+
+    // Active question context: either { type: 'click' } or { type: 'upgrade', kind: 'clickUpgrade'|'generator', itemId: string }
+    let activeChallenge = { type: "click" };
+    let currentQuestionIndex = 0;
+    let lastQuestionIndex = -1;
+    let questionLocked = false; // Brief lock right after answering to show celebratory feedback
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {
+        console.warn("Could not load save:", e);
+      }
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Could not save game:", e);
+      }
+    }
+
+    /**
+     * ============================================================================
+     *  PROCEDURAL WEB AUDIO CELEBRATION SFX (No external audio files needed!)
+     * ============================================================================
+     */
+    let audioCtx = null;
+
+    function playCelebrationSound(type = "click") {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+
+        if (type === "click") {
+          // Bright rising chime scaled slightly with streak
+          const baseFreq = 440 + Math.min(state.streak * 22, 320);
+          [baseFreq, baseFreq * 1.25].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.055);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.25);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.055);
+            osc.stop(now + idx * 0.055 + 0.26);
+          });
+        } else if (type === "upgrade") {
+          // Triumphant major chord arpeggio fanfare
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+            gain.gain.setValueAtTime(0.16, now + idx * 0.065);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.42);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.065);
+            osc.stop(now + idx * 0.065 + 0.44);
+          });
+        } else if (type === "wrong") {
+          // Gentle low thud
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.linearRampToValueAtTime(115, now + 0.22);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+      } catch (e) {
+        // Ignore audio errors if blocked by browser
+      }
+    }
+
+    /**
+     * ============================================================================
+     *  CELEBRATORY PARTICLE CANVAS & FLOATING TEXT ENGINE
+     * ============================================================================
+     */
+    const canvas = document.getElementById("celebrationCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    const LITERARY_GLYPHS = ["✨", "✒️", "📖", "★", "✦", "📜", "💡"];
+    const CONFETTI_COLORS = ["#fbbf24", "#f59e0b", "#34d399", "#60a5fa", "#f472b6", "#fde047"];
+
+    function spawnCelebrationBurst(x, y, intensity = "normal") {
+      const count = intensity === "mega" ? 65 : 28;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = (intensity === "mega" ? 4.5 : 2.8) + Math.random() * (intensity === "mega" ? 7.5 : 4.8);
+        const isGlyph = Math.random() < (intensity === "mega" ? 0.32 : 0.22);
+
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - (intensity === "mega" ? 3.5 : 2),
+          gravity: 0.16,
+          alpha: 1,
+          decay: 0.015 + Math.random() * 0.014,
+          size: isGlyph ? (14 + Math.random() * 8) : (5 + Math.random() * 5),
+          color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+          glyph: isGlyph ? LITERARY_GLYPHS[Math.floor(Math.random() * LITERARY_GLYPHS.length)] : null,
+          rotation: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.2
+        });
+      }
+    }
+
+    function spawnFloatingText(x, y, text, colorClass = "text-amber-300") {
+      const el = document.createElement("div");
+      el.className = `floating-reward text-xl sm:text-2xl ${colorClass}`;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.textContent = text;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1250);
+    }
+
+    function showBannerToast(title, subtitle, accent = "amber") {
+      const container = document.getElementById("bannerContainer");
+      const toast = document.createElement("div");
+      const borderClass = accent === "emerald"
+        ? "border-emerald-400/60 bg-emerald-950/90 text-emerald-100"
+        : "border-amber-400/60 bg-stone-900/95 text-amber-100";
+
+      toast.className = `banner-toast w-full rounded-2xl border ${borderClass} px-4 py-2.5 shadow-2xl backdrop-blur-md text-center`;
+      toast.innerHTML = `
+        <div class="font-display font-extrabold text-sm sm:text-base text-amber-300">${title}</div>
+        <div class="text-xs opacity-90">${subtitle}</div>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 2250);
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.vx *= 0.98;
+        p.rotation += p.vRot;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+
+        if (p.glyph) {
+          ctx.font = `${p.size}px serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(p.glyph, 0, 0);
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        }
+
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animateParticles);
+    }
+
+    /**
+     * ============================================================================
+     *  ECONOMY & FORMATTING HELPERS
+     * ============================================================================
+     */
+    function formatNumber(num) {
+      if (num < 1000) return Math.floor(num).toLocaleString();
+      const units = ["K", "M", "B", "T", "Qa"];
+      let unitIndex = -1;
+      let val = num;
+      while (val >= 1000 && unitIndex < units.length - 1) {
+        val /= 1000;
+        unitIndex++;
+      }
+      return `${val.toFixed(2)}${units[unitIndex]}`;
+    }
+
+    function getStreakMultiplier() {
+      // Every consecutive correct answer adds +0.2x up to 5.0x
+      return Math.min(1 + state.streak * 0.2, 5.0);
+    }
+
+    function getBaseWordsPerClick() {
+      let base = 1;
+      for (const upg of CLICK_UPGRADES) {
+        const count = state.clickUpgrades[upg.id] || 0;
+        base += count * upg.clickBonus;
+      }
+      return base;
+    }
+
+    function getEffectiveWordsPerClick() {
+      return Math.max(1, Math.round(getBaseWordsPerClick() * getStreakMultiplier()));
+    }
+
+    function getWordsPerSecond() {
+      let total = 0;
+      for (const gen of GENERATORS) {
+        const count = state.generators[gen.id] || 0;
+        total += count * gen.wps;
+      }
+      return total;
+    }
+
+    function getClickUpgradeCost(upg) {
+      const count = state.clickUpgrades[upg.id] || 0;
+      return Math.floor(upg.baseCost * Math.pow(upg.costScale, count));
+    }
+
+    function getGeneratorCost(gen) {
+      const count = state.generators[gen.id] || 0;
+      return Math.floor(gen.baseCost * Math.pow(1.18, count));
+    }
+
+    /**
+     * ============================================================================
+     *  SKILL-TESTING QUESTION ENGINE
+     * ============================================================================
+     */
+    function pickNextQuestionIndex() {
+      if (QUESTION_BANK.length <= 1) return 0;
+      let nextIdx;
+      do {
+        nextIdx = Math.floor(Math.random() * QUESTION_BANK.length);
+      } while (nextIdx === lastQuestionIndex);
+      lastQuestionIndex = nextIdx;
+      return nextIdx;
+    }
+
+    function setChallenge(challengeObj, preserveQuestion = false) {
+      activeChallenge = challengeObj;
+      questionLocked = false;
+      if (!preserveQuestion) {
+        currentQuestionIndex = pickNextQuestionIndex();
+      }
+      renderQuestionArena();
+    }
+
+    function renderQuestionArena() {
+      const q = QUESTION_BANK[currentQuestionIndex] || QUESTION_BANK[0];
+      const purposeBadge = document.getElementById("questionPurposeBadge");
+      const categoryBadge = document.getElementById("questionCategoryBadge");
+      const targetBanner = document.getElementById("questionTargetBanner");
+      const questionText = document.getElementById("questionText");
+      const optionsContainer = document.getElementById("optionsContainer");
+      const feedbackBox = document.getElementById("feedbackBox");
+
+      feedbackBox.classList.add("hidden");
+      categoryBadge.textContent = q.category || "English";
+
+      if (activeChallenge.type === "click") {
+        const reward = getEffectiveWordsPerClick();
+        purposeBadge.textContent = "✍️ Click Challenge";
+        purposeBadge.className = "px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/30";
+        targetBanner.className = "mb-3 text-xs text-emerald-300 font-semibold bg-emerald-950/50 border border-emerald-500/30 rounded-xl px-3 py-2 flex items-center justify-between";
+        targetBanner.innerHTML = `
+          <span>Answer correctly to earn <strong class="underline">+${formatNumber(reward)} Word${reward === 1 ? "" : "s"}</strong>!</span>
+          <span class="text-amber-300/90">Streak: ${getStreakMultiplier().toFixed(1)}x</span>
+        `;
+      } else {
+        // Upgrade purchase challenge
+        const item = activeChallenge.kind === "clickUpgrade"
+          ? CLICK_UPGRADES.find(u => u.id === activeChallenge.itemId)
+          : GENERATORS.find(g => g.id === activeChallenge.itemId);
+        const cost = activeChallenge.kind === "clickUpgrade"
+          ? getClickUpgradeCost(item)
+          : getGeneratorCost(item);
+
+        purposeBadge.textContent = "🔓 Upgrade Unlock Quiz";
+        purposeBadge.className = "px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-500/25 text-purple-200 border border-purple-400/40";
+        targetBanner.className = "mb-3 text-xs text-purple-200 font-semibold bg-purple-950/60 border border-purple-400/35 rounded-xl px-3 py-2 flex items-center justify-between gap-2";
+        targetBanner.innerHTML = `
+          <span>Unlocking: <strong>${item.icon} ${item.name}</strong> (${formatNumber(cost)} Words)</span>
+          <button id="cancelUpgradeQuizBtn" type="button" class="text-xs underline text-amber-300 hover:text-amber-200 cursor-pointer shrink-0">Cancel</button>
+        `;
+
+        setTimeout(() => {
+          const cancelBtn = document.getElementById("cancelUpgradeQuizBtn");
+          if (cancelBtn) {
+            cancelBtn.onclick = () => setChallenge({ type: "click" }, true);
+          }
+        }, 0);
+      }
+
+      questionText.textContent = q.question;
+      optionsContainer.innerHTML = "";
+
+      const letters = ["A", "B", "C", "D"];
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "w-full text-left p-3.5 rounded-2xl bg-stone-950/75 hover:bg-amber-900/45 border border-amber-500/25 hover:border-amber-400/70 transition flex items-center gap-3 group cursor-pointer active:scale-[0.99]";
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg bg-amber-500/15 group-hover:bg-amber-400 group-hover:text-stone-950 text-amber-300 font-bold text-xs flex items-center justify-center shrink-0 transition">
+            ${letters[idx] || idx + 1}
+          </span>
+          <span class="text-sm font-medium text-amber-50 leading-snug">${optText}</span>
+        `;
+        btn.addEventListener("click", (e) => handleAnswerSelection(idx, e));
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    function handleAnswerSelection(selectedIndex, event) {
+      if (questionLocked) return;
+
+      const q = QUESTION_BANK[currentQuestionIndex];
+      const isCorrect = selectedIndex === q.correctIndex;
+      const feedbackBox = document.getElementById("feedbackBox");
+      const arenaCard = document.getElementById("questionArenaCard");
+      const optionButtons = document.querySelectorAll("#optionsContainer button");
+
+      // Coordinates for celebratory bursts
+      const clickX = event && event.clientX ? event.clientX : window.innerWidth / 2;
+      const clickY = event && event.clientY ? event.clientY : window.innerHeight / 2;
+
+      if (isCorrect) {
+        questionLocked = true;
+        state.streak += 1;
+        state.totalCorrect += 1;
+        if (state.streak > state.bestStreak) {
+          state.bestStreak = state.streak;
+        }
+
+        // Highlight chosen button green
+        if (optionButtons[selectedIndex]) {
+          optionButtons[selectedIndex].className = "w-full text-left p-3.5 rounded-2xl bg-emerald-900/70 border-2 border-emerald-400 flex items-center gap-3";
+        }
+
+        // Pop animation on question card
+        arenaCard.classList.remove("animate-pop");
+        void arenaCard.offsetWidth;
+        arenaCard.classList.add("animate-pop");
+
+        if (activeChallenge.type === "click") {
+          const earned = getEffectiveWordsPerClick();
+          state.words += earned;
+          state.totalWords += earned;
+
+          playCelebrationSound("click");
+          spawnCelebrationBurst(clickX, clickY, state.streak >= 5 ? "mega" : "normal");
+
+          // Also burst around the big Tome!
+          const tomeRect = document.getElementById("bigClickerBtn").getBoundingClientRect();
+          spawnCelebrationBurst(tomeRect.left + tomeRect.width / 2, tomeRect.top + tomeRect.height / 2, "normal");
+          spawnFloatingText(
+            tomeRect.left + tomeRect.width / 2 + (Math.random() * 50 - 25),
+            tomeRect.top + 30,
+            `+${formatNumber(earned)} Words!`,
+            "text-amber-300"
+          );
+
+          feedbackBox.className = "mt-4 rounded-2xl p-3 text-sm font-semibold border bg-emerald-950/80 border-emerald-400/50 text-emerald-200";
+          feedbackBox.innerHTML = `✨ Splendid! <strong>+${formatNumber(earned)} Words</strong> added! (${getStreakMultiplier().toFixed(1)}x Streak)`;
+          feedbackBox.classList.remove("hidden");
+
+          checkMilestones();
+          updateAllDisplays();
+          saveGame();
+
+          // Load next question smoothly so player can keep clicking or answering right away
+          setTimeout(() => {
+            setChallenge({ type: "click" });
+          }, 520);
+
+        } else {
+          // Complete the Upgrade Purchase!
+          completeUpgradePurchase(activeChallenge.kind, activeChallenge.itemId, clickX, clickY);
+        }
+
+      } else {
+        // Wrong answer: reset streak, show right feedback, allow immediate retry or fresh question
+        state.streak = 0;
+        playCelebrationSound("wrong");
+
+        if (optionButtons[selectedIndex]) {
+          optionButtons[selectedIndex].className = "w-full text-left p-3.5 rounded-2xl bg-red-950/75 border border-red-400/70 opacity-75 flex items-center gap-3";
+        }
+
+        feedbackBox.className = "mt-4 rounded-2xl p-3 text-xs sm:text-sm font-medium border bg-red-950/75 border-red-400/50 text-red-200 flex items-center justify-between gap-2";
+        feedbackBox.innerHTML = `
+          <span>❌ Not quite! Streak reset to 1.0x. Try again or draw a new question!</span>
+          <button id="skipQuestionBtn" type="button" class="px-2.5 py-1 rounded-lg bg-red-800/70 hover:bg-red-700 text-white text-xs font-bold shrink-0 cursor-pointer">
+            New Question
+          </button>
+        `;
+        feedbackBox.classList.remove("hidden");
+
+        const skipBtn = document.getElementById("skipQuestionBtn");
+        if (skipBtn) {
+          skipBtn.onclick = () => setChallenge(activeChallenge);
+        }
+
+        updateAllDisplays();
+        saveGame();
+      }
+    }
+
+    function completeUpgradePurchase(kind, itemId, burstX, burstY) {
+      if (kind === "clickUpgrade") {
+        const upg = CLICK_UPGRADES.find(u => u.id === itemId);
+        const cost = getClickUpgradeCost(upg);
+        if (state.words >= cost) {
+          state.words -= cost;
+          state.clickUpgrades[upg.id] = (state.clickUpgrades[upg.id] || 0) + 1;
+
+          playCelebrationSound("upgrade");
+          spawnCelebrationBurst(burstX, burstY, "mega");
+          spawnCelebrationBurst(window.innerWidth / 2, window.innerHeight / 3, "mega");
+          spawnFloatingText(burstX, burstY - 20, `${upg.icon} Unlocked!`, "text-emerald-300");
+          showBannerToast(`🎉 Upgrade Unlocked: ${upg.name}!`, `Click power increased (${upg.desc})`, "emerald");
+        }
+      } else if (kind === "generator") {
+        const gen = GENERATORS.find(g => g.id === itemId);
+        const cost = getGeneratorCost(gen);
+        if (state.words >= cost) {
+          state.words -= cost;
+          state.generators[gen.id] = (state.generators[gen.id] || 0) + 1;
+
+          playCelebrationSound("upgrade");
+          spawnCelebrationBurst(burstX, burstY, "mega");
+          spawnCelebrationBurst(window.innerWidth / 2, window.innerHeight / 3, "mega");
+          spawnFloatingText(burstX, burstY - 20, `${gen.icon} Hired!`, "text-emerald-300");
+          showBannerToast(`🏛️ New Generator: ${gen.name}!`, `Now producing +${gen.wps} Words/sec`, "emerald");
+        }
+      }
+
+      checkMilestones();
+      updateAllDisplays();
+      saveGame();
+
+      setTimeout(() => {
+        setChallenge({ type: "click" });
+      }, 650);
+    }
+
+    /**
+     * ============================================================================
+     *  STORE & MILESTONES RENDERING
+     * ============================================================================
+     */
+    function renderStore() {
+      const clickList = document.getElementById("clickUpgradesList");
+      const genList = document.getElementById("generatorsList");
+
+      clickList.innerHTML = "";
+      CLICK_UPGRADES.forEach(upg => {
+        const count = state.clickUpgrades[upg.id] || 0;
+        const cost = getClickUpgradeCost(upg);
+        const canAfford = state.words >= cost;
+        const isTargeted = activeChallenge.type === "upgrade" && activeChallenge.kind === "clickUpgrade" && activeChallenge.itemId === upg.id;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.disabled = !canAfford;
+        btn.className = `w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${
+          isTargeted
+            ? "bg-purple-900/60 border-purple-400 ring-2 ring-purple-400/50"
+            : canAfford
+              ? "bg-stone-900/90 hover:bg-amber-900/40 border-amber-500/35 cursor-pointer active:scale-[0.99]"
+              : "bg-stone-950/50 border-stone-800 opacity-55 cursor-not-allowed"
+        }`;
+
+        btn.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-xl shrink-0">
+              ${upg.icon}
+            </div>
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-amber-100 truncate">${upg.name}</div>
+              <div class="text-xs text-amber-200/70 truncate">${upg.desc}</div>
+              <div class="text-xs font-bold mt-0.5 ${canAfford ? "text-emerald-300" : "text-amber-400/70"}">
+                Cost: ${formatNumber(cost)} Words
+              </div>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="font-display font-extrabold text-lg text-amber-300/90">Lv.${count}</span>
+            ${canAfford ? `<div class="text-[10px] uppercase tracking-wider font-bold text-emerald-300">Quiz to Buy</div>` : ""}
+          </div>
+        `;
+
+        btn.addEventListener("click", () => {
+          if (state.words < cost) return;
+          setChallenge({ type: "upgrade", kind: "clickUpgrade", itemId: upg.id });
+          document.getElementById("questionArenaCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+
+        clickList.appendChild(btn);
+      });
+
+      genList.innerHTML = "";
+      GENERATORS.forEach(gen => {
+        const count = state.generators[gen.id] || 0;
+        const cost = getGeneratorCost(gen);
+        const canAfford = state.words >= cost;
+        const isTargeted = activeChallenge.type === "upgrade" && activeChallenge.kind === "generator" && activeChallenge.itemId === gen.id;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.disabled = !canAfford;
+        btn.className = `w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${
+          isTargeted
+            ? "bg-purple-900/60 border-purple-400 ring-2 ring-purple-400/50"
+            : canAfford
+              ? "bg-stone-900/90 hover:bg-amber-900/40 border-amber-500/35 cursor-pointer active:scale-[0.99]"
+              : "bg-stone-950/50 border-stone-800 opacity-55 cursor-not-allowed"
+        }`;
+
+        btn.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-xl shrink-0">
+              ${gen.icon}
+            </div>
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-amber-100 truncate">${gen.name}</div>
+              <div class="text-xs text-amber-200/70 truncate">+${gen.wps} Words/sec • ${gen.desc}</div>
+              <div class="text-xs font-bold mt-0.5 ${canAfford ? "text-emerald-300" : "text-amber-400/70"}">
+                Cost: ${formatNumber(cost)} Words
+              </div>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="font-display font-extrabold text-xl text-amber-300/90">${count}</span>
+            ${canAfford ? `<div class="text-[10px] uppercase tracking-wider font-bold text-emerald-300">Quiz to Buy</div>` : ""}
+          </div>
+        `;
+
+        btn.addEventListener("click", () => {
+          if (state.words < cost) return;
+          setChallenge({ type: "upgrade", kind: "generator", itemId: gen.id });
+          document.getElementById("questionArenaCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+
+        genList.appendChild(btn);
+      });
+    }
+
+    function checkMilestones() {
+      let newlyUnlocked = false;
+      for (const m of MILESTONES) {
+        if (!state.unlockedMilestones.includes(m.id) && m.check(state)) {
+          state.unlockedMilestones.push(m.id);
+          newlyUnlocked = true;
+          showBannerToast(`🏆 Milestone Unlocked: ${m.title}!`, m.desc, "amber");
+          spawnCelebrationBurst(window.innerWidth * 0.5, window.innerHeight * 0.25, "mega");
+        }
+      }
+      if (newlyUnlocked) renderMilestones();
+    }
+
+    function renderMilestones() {
+      const list = document.getElementById("milestonesList");
+      const progress = document.getElementById("milestoneProgress");
+      progress.textContent = `${state.unlockedMilestones.length} / ${MILESTONES.length} Unlocked`;
+
+      list.innerHTML = "";
+      MILESTONES.forEach(m => {
+        const unlocked = state.unlockedMilestones.includes(m.id);
+        const div = document.createElement("div");
+        div.className = `p-2.5 rounded-xl border flex items-center gap-2.5 ${
+          unlocked
+            ? "bg-amber-500/15 border-amber-400/40 text-amber-100"
+            : "bg-stone-950/50 border-stone-800/80 text-stone-500"
+        }`;
+        div.innerHTML = `
+          <span class="text-lg">${unlocked ? "🏅" : "🔒"}</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate ${unlocked ? "text-amber-300" : "text-stone-400"}">${m.title}</div>
+            <div class="text-[11px] truncate">${m.desc}</div>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function updateAllDisplays() {
+      document.getElementById("wordsDisplay").textContent = `${formatNumber(state.words)} Words`;
+      document.getElementById("wpsDisplay").textContent = getWordsPerSecond().toFixed(1);
+      document.getElementById("wpcDisplay").textContent = formatNumber(getEffectiveWordsPerClick());
+      document.getElementById("streakCount").textContent = state.streak;
+      document.getElementById("streakMultiplierBadge").textContent = `${getStreakMultiplier().toFixed(1)}x`;
+      document.getElementById("totalCorrectDisplay").textContent = formatNumber(state.totalCorrect);
+      document.getElementById("totalWordsDisplay").textContent = formatNumber(state.totalWords);
+
+      renderStore();
+    }
+
+    /**
+     * ============================================================================
+     *  UI INTERACTIONS & MODALS
+     * ============================================================================
+     */
+    function openModal(title, bodyHtml, buttons) {
+      const modal = document.getElementById("customModal");
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = bodyHtml;
+      const actions = document.getElementById("modalActions");
+      actions.innerHTML = "";
+
+      buttons.forEach(b => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = b.className;
+        btn.textContent = b.label;
+        btn.onclick = () => {
+          modal.classList.add("hidden");
+          modal.classList.remove("flex");
+          if (b.onClick) b.onClick();
+        };
+        actions.appendChild(btn);
+      });
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    // Big Golden Tome Click Handler
+    document.getElementById("bigClickerBtn").addEventListener("click", (e) => {
+      // Visual pulse & mini sparkle on click to prompt the skill-testing question
+      const rect = e.currentTarget.getBoundingClientRect();
+      const cx = e.clientX || (rect.left + rect.width / 2);
+      const cy = e.clientY || (rect.top + rect.height / 2);
+
+      // Small gold spark burst on click
+      for (let i = 0; i < 8; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * (1.5 + Math.random() * 2.5),
+          vy: Math.sin(angle) * (1.5 + Math.random() * 2.5),
+          gravity: 0.08,
+          alpha: 1,
+          decay: 0.03,
+          size: 4 + Math.random() * 3,
+          color: "#fde047",
+          glyph: null,
+          rotation: 0,
+          vRot: 0
+        });
+      }
+
+      // Ensure active challenge is a Click Challenge and highlight the question card
+      if (activeChallenge.type !== "click") {
+        setChallenge({ type: "click" });
+      } else {
+        // Draw a fresh question on click if the user hasn't answered yet
+        setChallenge({ type: "click" });
+      }
+
+      const arena = document.getElementById("questionArenaCard");
+      arena.classList.remove("animate-pop");
+      void arena.offsetWidth;
+      arena.classList.add("animate-pop");
+    });
+
+    // Sound Toggle
+    document.getElementById("soundToggleBtn").addEventListener("click", () => {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById("soundIcon").textContent = state.soundEnabled ? "🔊" : "🔇";
+      document.querySelector("#soundToggleBtn span:last-child").textContent = state.soundEnabled ? "Sound On" : "Muted";
+      saveGame();
+    });
+
+    // Teacher Question Editing Guide Modal
+    document.getElementById("editGuideBtn").addEventListener("click", () => {
+      openModal(
+        "📝 Editing Questions for GitHub Pages",
+        `
+          <p>This entire game lives inside a single <code class="bg-stone-950 px-1.5 py-0.5 rounded text-amber-300">index.html</code> file so you can host it free on <strong>GitHub Pages</strong>.</p>
+          <p>To customize the curriculum questions:</p>
+          <ol class="list-decimal list-inside space-y-1.5 text-amber-100/85">
+            <li>Open <code class="bg-stone-950 px-1.5 py-0.5 rounded text-amber-300">index.html</code> in any text editor or directly on GitHub.</li>
+            <li>Scroll to <code class="bg-stone-950 px-1.5 py-0.5 rounded text-amber-300">const QUESTION_BANK = [ ... ];</code> near the top of the <code class="bg-stone-950 px-1.5 py-0.5 rounded text-amber-300">&lt;script&gt;</code> section.</li>
+            <li>Add, edit, or remove question objects using <code class="bg-stone-950 px-1.5 py-0.5 rounded text-amber-300">question</code>, <code class="bg-stone-950 px-1.5 py-0.5 rounded text-amber-300">options</code>, and <code class="bg-stone-950 px-1.5 py-0.5 rounded text-amber-300">correctIndex</code> (0–3).</li>
+          </ol>
+          <p class="text-xs text-amber-300/80 pt-1">Currently loaded: <strong>${QUESTION_BANK.length} High School English questions</strong>.</p>
+        `,
+        [
+          {
+            label: "Got it!",
+            className: "px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm cursor-pointer"
+          }
+        ]
+      );
+    });
+
+    // Reset Progress Modal
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      openModal(
+        "Reset Progress?",
+        `<p>Are you sure you want to erase all your Words, Streak, and Upgrades? This cannot be undone.</p>`,
+        [
+          {
+            label: "Cancel",
+            className: "px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-100 font-medium text-sm cursor-pointer"
+          },
+          {
+            label: "Yes, Reset Game",
+            className: "px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm cursor-pointer",
+            onClick: () => {
+              localStorage.removeItem(SAVE_KEY);
+              state = {
+                words: 0,
+                totalWords: 0,
+                totalCorrect: 0,
+                streak: 0,
+                bestStreak: 0,
+                soundEnabled: state.soundEnabled,
+                clickUpgrades: {},
+                generators: {},
+                unlockedMilestones: []
+              };
+              setChallenge({ type: "click" });
+              renderMilestones();
+              updateAllDisplays();
+              showBannerToast("📜 Fresh Parchment!", "Your game progress has been reset.", "amber");
+            }
+          }
+        ]
+      );
+    });
+
+    /**
+     * ============================================================================
+     *  PASSIVE IDLE LOOP & INITIALIZATION
+     * ============================================================================
+     */
+    window.onload = function () {
+      loadGame();
+
+      // Restore sound button UI
+      document.getElementById("soundIcon").textContent = state.soundEnabled ? "🔊" : "🔇";
+      document.querySelector("#soundToggleBtn span:last-child").textContent = state.soundEnabled ? "Sound On" : "Muted";
+
+      // Initialize first question & UI
+      currentQuestionIndex = pickNextQuestionIndex();
+      renderQuestionArena();
+      renderMilestones();
+      updateAllDisplays();
+
+      // Start celebratory particle animation loop
+      animateParticles();
+
+      // Idle WPS tick (10 times per second for smooth counting)
+      let lastTick = performance.now();
+      setInterval(() => {
+        const now = performance.now();
+        const dt = (now - lastTick) / 1000;
+        lastTick = now;
+
+        const wps = getWordsPerSecond();
+        if (wps > 0) {
+          const gained = wps * dt;
+          state.words += gained;
+          state.totalWords += gained;
+          checkMilestones();
+          updateAllDisplays();
+        }
+      }, 100);
+
+      // Auto-save every 10 seconds
+      setInterval(saveGame, 10000);
+    };
+  </script>
+</body>
+</html>
